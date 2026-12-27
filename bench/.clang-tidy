@@ -1,6 +1,8 @@
 # Google Benchmark's loop is `for (auto _ : state) { ... }`: the loop variable is never read by
-# design, which these two checks flag on every benchmark.
+# design, which the first two checks flag on every benchmark.
+# bugprone-exception-escape: if main() runs out of memory building a string, stopping is right.
 InheritParentConfig: true
 Checks: >
   -clang-analyzer-deadcode.DeadStores,
-  -misc-const-correctness
+  -misc-const-correctness,
+  -bugprone-exception-escape
