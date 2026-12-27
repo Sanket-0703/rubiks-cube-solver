@@ -6,6 +6,8 @@ add_executable(
     model/face_move_test.cpp
     model/rubiks_cube_model_test.cpp
     model/facelets_test.cpp
+    model/model_agreement_test.cpp
+    model/rubiks_cube_bitboard_test.cpp
     notation/notation_test.cpp
     notation/scramble_test.cpp
     render/net_test.cpp
