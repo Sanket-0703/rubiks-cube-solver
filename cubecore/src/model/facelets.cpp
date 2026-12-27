@@ -55,6 +55,15 @@ void loadFaceletString(RubiksCube& cube, std::string_view facelets) {
         }
     }
 
+    for (const Face face : kAllFaces) {
+        const Face center = parsed[toIndex(face) * kStickersPerFace + kStickersPerFace / 2];
+        if (center != face) {
+            throw std::invalid_argument("the centre of face " + std::string{toChar(face)} +
+                                        " must be '" + std::string{toChar(face)} + "', got '" +
+                                        std::string{toChar(center)} + "'");
+        }
+    }
+
     std::size_t i = 0;
     for (const Face face : kAllFaces) {
         for (std::size_t r = 0; r < RubiksCube::kSize; ++r) {

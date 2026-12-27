@@ -1,7 +1,11 @@
 #include "cubecore/model/rubiks_cube_3d_array.hpp"
 
+#include <array>
+#include <bit>
 #include <cassert>
 #include <cstddef>
+
+#include "cubecore/model/sticker_hash.hpp"
 
 namespace cubecore {
 
@@ -20,6 +24,7 @@ Color RubiksCube3dArray::getColor(Face face, std::size_t row, std::size_t col) c
 
 void RubiksCube3dArray::setColor(Face face, std::size_t row, std::size_t col, Color color) {
     assert(row < kSize && col < kSize);
+    assert(!isCenter(row, col) || color == solvedColor(face));
     grid(face)[row][col] = color;
 }
 
@@ -35,6 +40,11 @@ bool RubiksCube3dArray::isSolved() const {
         }
     }
     return true;
+}
+
+std::size_t RubiksCube3dArray::hash() const noexcept {
+    // The nested array is 54 consecutive bytes; view it as the flat array it already is.
+    return hashStickers(std::bit_cast<std::array<Color, kStickerCount>>(faces_));
 }
 
 void RubiksCube3dArray::apply(Move move) {
