@@ -1,6 +1,6 @@
 # Build Plan — Level by Level
 
-Updated **2026-11-16**.
+Updated **2026-12-26**.
 
 Ground rules
 - **Local first.** Everything builds and runs on this Mac (Apple M5, 10 cores, 16 GB). The only thing published is the web demo, in Level 10.
@@ -69,12 +69,12 @@ Legend: `[x]` done · `[ ]` to do
 - [x] `gh` signed in
 - [x] Plan docs: this file, [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md), [IDE_GUIDE.md](IDE_GUIDE.md)
 - [x] Git repository on `main` with `.gitignore`
-- [ ] GitHub repository (public) — created when we push Level 1 (your approval)
+- [x] GitHub repository (public): [Sanket-0703/rubiks-cube-solver](https://github.com/Sanket-0703/rubiks-cube-solver)
 - [ ] IDE: install VS Code extensions and the `code` command ([IDE_GUIDE.md](IDE_GUIDE.md), Level 0)
 
 **Check:** `cmake --version`, `ninja --version`, `$(brew --prefix llvm)/bin/clang-tidy --version` all print versions; the smoke test prints `hw threads: 10`. ✅
 
-## Level 1 — Project skeleton + CI ✅ locally (CI runs once the repo is on GitHub; IDE exercises are yours to do)
+## Level 1 — Project skeleton + CI ✅ merged (IDE exercises are yours to do)
 
 - [x] `CMakeLists.txt` for `cubecore` (static library), `cubesolver` (CLI), `tests`, `bench`; strict warnings (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast …`) as errors on our targets only
 - [x] `CMakePresets.json`: `debug`, `release` (`-O3` + LTO), `asan` (ASan + UBSan), `tsan`, `coverage`, plus workflow presets (`cmake --workflow --preset debug`)
@@ -87,12 +87,12 @@ Legend: `[x]` done · `[ ]` to do
 - [x] First benchmark: one face turn takes 1.49 ns as a byte array and 0.29 ns as a bitboard (`std::rotl`)
 - [x] GitHub Actions: macOS AppleClang (debug, asan, release) · Ubuntu gcc-14 (debug, asan) · Ubuntu clang-18 (debug, release) · clang-format · clang-tidy · coverage; `actionlint` clean
 - [x] Level doc: [LEVEL_1.md](levels/LEVEL_1.md)
-- [ ] GitHub repo + draft PR, CI green (needs your approval: D-07)
+- [x] GitHub repo + PR, CI green
 - [ ] IDE: configure with CMake Tools, run a test from the Testing panel, clangd navigation ([IDE_GUIDE.md](IDE_GUIDE.md), Level 1)
 
-**Check:** `cmake --workflow --preset debug` green locally ✅, and green in CI on the draft PR.
+**Check:** `cmake --workflow --preset debug` green locally ✅, and green in CI ✅.
 
-## Level 2 — Cube model (OOP) ✅ locally (PR + CI pending; IDE exercises and the real-cube check are yours to do)
+## Level 2 — Cube model (OOP) ✅ merged (IDE exercises and the real-cube check are yours to do)
 
 - [x] `Face` in URFDLB order (opposite = +3 mod 6), `Color` (W R G Y O B, Western scheme), `Move`: the 18 face turns with `face()`, `quarterTurns()`, `makeMove()`, `inverse()`, all `constexpr`
 - [x] Abstract `RubiksCube`: pure virtual `getColor` / `setColor` / `apply(Move)`; `applyMoves`, `isSolved` (overridable), `centerColor`; protected copy operations against slicing
@@ -105,21 +105,26 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Tests: 73 (64 GoogleTest + 9 CLI). Typed tests ready for the Level 3 models. Algebra (X⁴, X·X⁻¹, X2 = X·X, opposite faces commute), real-cube facts (orders 6 / 105 / 63, checkerboard, superflip), each face by hand, and **a 3D-geometry reference model** that must match all 18 moves and 200 random sequences
 - [x] Passing in debug, release, asan, tsan on macOS and gcc-14 / clang-18 on Linux (Docker rehearsal); clang-tidy clean; coverage 100% of lines, 94% of branches
 - [x] Level doc: [LEVEL_2.md](levels/LEVEL_2.md)
-- [ ] Draft PR, CI green
+- [x] PR, CI green
 - [ ] IDE: debugging with CodeLLDB ([IDE_GUIDE.md](IDE_GUIDE.md), Level 2)
 
 **Check:** hold a solved cube with white on top and green in front, do `R U R' U'`, and compare it with `cubesolver show --scramble "R U R' U'"`.
 
-## Level 3 — Compact encodings
+## Level 3 — Compact encodings ✅ locally (PR + CI pending; IDE exercises are yours to do)
 
-- [ ] `RubiksCube1dArray` (`char[54]`, index = face·9 + row·3 + col)
-- [ ] `RubiksCubeBitboard`: 6 × `uint64_t`, 8 stickers × 8 bits per face (centres implied). A face's own turn is `std::rotl` by 16 bits; side strips moved with masks
-- [ ] `operator==` and `std::hash` for each model (for `unordered_set` / `unordered_map`)
-- [ ] Property tests: 10,000 random seeded sequences → all three models show the same colours
-- [ ] Benchmarks: moves per second and bytes per state for each model → `docs/BENCHMARKS.md`
-- [ ] Level doc
+- [x] `RubiksCube1dArray` (54 bytes, index = face·9 + row·3 + col): every move is a table of five 4-cycles, built at compile time
+- [x] `RubiksCubeBitboard`: 6 × `uint64_t`, 8 stickers × 8 bits per face (centres implied). A face's own turn is `std::rotl` by 16 bits; each side moves with one rotation and one mask, with no reversed strips
+- [x] `operator==`, `hash()` and `std::hash` for each model
+- [x] Centre rule for every model: centres are fixed, and `loadFaceletString` rejects a wrong one
+- [x] Property test: 10,000 random seeded sequences → all three models show the same colours
+- [x] Position counts: a small BFS over each model finds exactly 18 / 243 / 3,240 / 43,239 positions at distances 1–4
+- [x] Benchmarks: [BENCHMARKS.md](BENCHMARKS.md). Expanding a node costs 2.49 ns per move on the bitboard, 6.00 ns on the 1D array and 6.79 ns on the 3D array
+- [x] 137 tests passing in debug, release, asan and tsan on macOS; clang-tidy clean; 100% line coverage of `cubecore`
+- [x] Level doc: [LEVEL_3.md](levels/LEVEL_3.md)
+- [ ] Draft PR, CI green
+- [ ] IDE: reading bits and memory in the debugger ([IDE_GUIDE.md](IDE_GUIDE.md), Level 3)
 
-**Check:** benchmarks show the bitboard as the fastest model, and the cross-model property test passes under ASan.
+**Check:** benchmarks show the bitboard as the fastest model ✅, and the cross-model property test passes under ASan ✅. Run both yourself with the commands in [BENCHMARKS.md](BENCHMARKS.md) and `cmake --workflow --preset asan`.
 
 ## Level 4 — Uninformed search: BFS, DFS, IDDFS
 

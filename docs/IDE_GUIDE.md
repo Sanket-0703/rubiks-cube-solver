@@ -118,5 +118,41 @@ Right-click the red dot → **Edit Breakpoint** → **Expression** `i == 2`. Now
 | `F10` / `F11` / `Shift+F11` | Step over / into / out |
 | `F9` | Toggle breakpoint |
 | `Shift+F5` | Stop |
-## Level 3 — (coming) Viewing memory and bits in the debugger, conditional breakpoints
+
+## Level 3 — Reading bits and memory in the debugger
+
+The first time a debugger starts a program, macOS may ask for your password so it can "take control of another process". That's expected.
+
+### 1. Watch a face rotate
+1. Open `cubecore/src/model/rubiks_cube_bitboard.cpp` and put a breakpoint in `turn()` on the line `own = std::rotl(...)`.
+2. Run and Debug → **cubecore_tests (filter)** → filter `RubiksCubeBitboard.TurningAFaceRotatesItsWord`.
+3. When it stops, type this in the **Debug Console**. `/x` prints in hexadecimal, two digits per sticker:
+   ```
+   p/x own
+   ```
+   Before the line runs it's `0x0502020202020201`: byte 0 (top-left) is `01` = red, byte 7 (left edge) is `05` = blue, and the rest are `02` = green.
+4. Step over (`F10`) and print it again: `0x0202020202010502`. Every pair of digits moved two places, and the top two came back at the bottom.
+
+### 2. Watch a side move
+1. Put a breakpoint on `target = (target & ~mask) | (moved & mask);` and continue (`F5`).
+2. Print `p/x mask`, `p/x moved` and `p/x target`, step over, and print `target` again. Only the bytes under the mask's `ff`s changed.
+3. Make it conditional (right-click → **Edit Breakpoint** → Expression `k == 2`) to see only the third side.
+
+### 3. See the raw bytes
+In the Debug Console, print the 48 bytes of a cube:
+```
+memory read --size 1 --format x --count 48 &faces
+```
+Inside each face the bytes come out in order 0 to 7, although `p/x` shows byte 7 first. That's **little-endian** storage: the lowest byte comes first in memory.
+
+### 4. Compare debug and release
+Run the benchmarks from both builds and see why only `release` numbers count (the debug run prints a warning):
+```bash
+./build/debug/bench/cubecore_bench --benchmark_filter=ExpandNode
+```
+
+```bash
+./build/release/bench/cubecore_bench --benchmark_filter=ExpandNode
+```
+
 ## Level 5 — (coming) Debugging threads; profiling with Instruments (Time Profiler)
