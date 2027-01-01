@@ -25,12 +25,16 @@ add_library(
     src/notation/notation.cpp
     src/notation/scramble.cpp
     src/render/net.cpp
-    src/search/search_types.cpp)
+    src/search/scramble_set.cpp
+    src/search/search_types.cpp
+    src/util/statistics.cpp)
 add_library(cubecore::cubecore ALIAS cubecore)
 
 target_include_directories(
     cubecore
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+find_package(Threads REQUIRED)
+target_link_libraries(cubecore PUBLIC Threads::Threads)
 target_compile_features(cubecore PUBLIC cxx_std_20)
 rcs_configure_target(cubecore)

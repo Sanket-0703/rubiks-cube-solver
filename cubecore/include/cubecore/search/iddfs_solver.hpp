@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <string_view>
 
-#include "cubecore/search/depth_first_search.hpp"
+#include "cubecore/search/parallel_depth_first_search.hpp"
 #include "cubecore/search/search_types.hpp"
 #include "cubecore/search/solver.hpp"
 
@@ -17,13 +17,16 @@ namespace cubecore {
 template <CubeModel Cube>
 class IddfsSolver final : public Solver<Cube> {
 public:
+    /// The answer doesn't depend on `threads`, only the time it takes.
+    explicit IddfsSolver(unsigned threads = 1) noexcept : threads_(threads) {}
+
     [[nodiscard]] std::string_view name() const noexcept override { return "iddfs"; }
     [[nodiscard]] bool findsShortest() const noexcept override { return true; }
 
 private:
     [[nodiscard]] Solution search(const Cube& start, const SearchLimits& limits,
                                   SearchBudget& budget) const override {
-        DepthFirstSearch<Cube> dfs{budget};
+        ParallelDepthFirstSearch<Cube> dfs{budget, threads_};
         for (std::size_t depth = 0; depth <= limits.maxDepth; ++depth) {
             const SolveStatus status = dfs.run(start, depth);
             if (status == SolveStatus::Solved) {
@@ -35,6 +38,8 @@ private:
         }
         return {.status = SolveStatus::NotFound};
     }
+
+    unsigned threads_;
 };
 
 }  // namespace cubecore
