@@ -45,3 +45,32 @@ Times are per move, or per call for the last three rows.
 ### A benchmark that lied
 
 The first version of the random walk repeated 1,024 random moves. The CPU's branch predictor learned that whole sequence by heart, and the bitboard scored 312 M/s. With 65,536 moves it scores about 165 M/s. The 3D array fell from 228 to 116 M/s in the same comparison and went from second place to last.
+
+## Uninformed search (Level 4)
+
+Measured 2027-01-01, same machine and build, one thread, bitboard model. Every run starts from the superflip, which is 20 moves from solved, so each search has to cover *everything* within its depth limit. Each time is the median of 3 runs (1 run for depth 8 and for the array models).
+
+```bash
+SUPERFLIP="U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"
+```
+
+```bash
+./build/release/apps/cubesolver/cubesolver solve --algo iddfs --max-depth 6 -s "$SUPERFLIP"
+```
+
+| Depth | BFS | DFS | IDDFS |
+|---|---|---|---|
+| 4 | 2.4 ms · 7 MB | 0.18 ms | 0.20 ms |
+| 5 | 78.9 ms · 73 MB | 2.37 ms | 2.70 ms |
+| 6 | 2,084 ms · **961 MB** | 31.5 ms | 34.1 ms |
+| 7 | over its memory limit | 421 ms | 458 ms |
+| 8 | – | 5,719 ms | – |
+
+DFS and IDDFS use 2 MB at the depths where memory was measured (4 to 6). Memory is the whole process, from `/usr/bin/time -l`.
+
+| Everything within 6 moves | Bitboard | 1D array | 3D array |
+|---|---|---|---|
+| IDDFS | **34.5 ms** | 87.2 ms | 82.8 ms |
+| BFS | **2,152 ms** | 3,549 ms | 3,722 ms |
+
+The bitboard makes IDDFS about 2.4 times as fast as the array models. BFS gains less, because most of its time goes on memory.

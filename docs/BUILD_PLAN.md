@@ -1,6 +1,6 @@
 # Build Plan — Level by Level
 
-Updated **2026-12-26**.
+Updated **2027-01-01**.
 
 Ground rules
 - **Local first.** Everything builds and runs on this Mac (Apple M5, 10 cores, 16 GB). The only thing published is the web demo, in Level 10.
@@ -110,7 +110,7 @@ Legend: `[x]` done · `[ ]` to do
 
 **Check:** hold a solved cube with white on top and green in front, do `R U R' U'`, and compare it with `cubesolver show --scramble "R U R' U'"`.
 
-## Level 3 — Compact encodings ✅ locally (PR + CI pending; IDE exercises are yours to do)
+## Level 3 — Compact encodings ✅ merged (IDE exercises are yours to do)
 
 - [x] `RubiksCube1dArray` (54 bytes, index = face·9 + row·3 + col): every move is a table of five 4-cycles, built at compile time
 - [x] `RubiksCubeBitboard`: 6 × `uint64_t`, 8 stickers × 8 bits per face (centres implied). A face's own turn is `std::rotl` by 16 bits; each side moves with one rotation and one mask, with no reversed strips
@@ -121,22 +121,25 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Benchmarks: [BENCHMARKS.md](BENCHMARKS.md). Expanding a node costs 2.49 ns per move on the bitboard, 6.00 ns on the 1D array and 6.79 ns on the 3D array
 - [x] 137 tests passing in debug, release, asan and tsan on macOS; clang-tidy clean; 100% line coverage of `cubecore`
 - [x] Level doc: [LEVEL_3.md](levels/LEVEL_3.md)
-- [ ] Draft PR, CI green
+- [x] PR, CI green
 - [ ] IDE: reading bits and memory in the debugger ([IDE_GUIDE.md](IDE_GUIDE.md), Level 3)
 
 **Check:** benchmarks show the bitboard as the fastest model ✅, and the cross-model property test passes under ASan ✅. Run both yourself with the commands in [BENCHMARKS.md](BENCHMARKS.md) and `cmake --workflow --preset asan`.
 
-## Level 4 — Uninformed search: BFS, DFS, IDDFS
+## Level 4 — Uninformed search: BFS, DFS, IDDFS ✅ locally (PR + CI pending; IDE exercises are yours to do)
 
-- [ ] `Solver<Cube>` interface: `solve(cube) → Solution{moves, nodes, time}`, plus a node/depth limit and cancellation
-- [ ] Move pruning: never turn the same face twice in a row; turn opposite faces in one fixed order (cuts the branching factor from 18 to ~13.35)
-- [ ] `BFSSolver` (visited set + parent map), `DFSSolver` (depth-limited), `IDDFSSolver`
-- [ ] Each solver is a template over the cube model, so the same algorithm runs on every model
-- [ ] CLI: `cubesolver solve --algo bfs|dfs|iddfs --scramble "…"` printing the solution, node count and time
-- [ ] Tests: every solver finds an optimal solution for every scramble of depth ≤ 5 in a seeded set; each returned solution really solves the cube
-- [ ] Level doc
+- [x] `Solver<Cube>` interface: `solve(cube, limits) → Solution{status, moves, nodes, storedPositions, elapsed}`, with depth, node and memory limits and cancellation. Every solution is replayed on the cube before it's returned
+- [x] Move pruning: never the same face twice in a row, and opposite faces in one fixed order (branching factor 18 → ~13.35), as a compile-time table
+- [x] `BfsSolver` (one map: position → the move that reached it), `DfsSolver` (depth-limited), `IddfsSolver`
+- [x] Each solver is a template over the cube model (`CubeModel` concept), so the same algorithm runs on every model
+- [x] CLI: `cubesolver solve --algo bfs|dfs|iddfs [--model bitboard|1d|3d] [--max-depth N] [--max-nodes N] --scramble "…"`; Ctrl-C stops cleanly and reports progress
+- [x] Tests: 207 (188 GoogleTest + 19 CLI). Shortest solutions for seeded scrambles of up to 5 moves on all 9 solver × model pairs, checked against an independent brute-force table; all 3,502 positions within 3 moves solved optimally
+- [x] Measured: everything within 6 moves takes BFS 2.1 s and 961 MB, IDDFS 34 ms and 2 MB; DFS covers depth 8 in 5.7 s on one core
+- [x] Level doc: [LEVEL_4.md](levels/LEVEL_4.md)
+- [ ] Draft PR, CI green
+- [ ] IDE: debugging recursion ([IDE_GUIDE.md](IDE_GUIDE.md), Level 4)
 
-**Check:** solve a depth-5 scramble with each algorithm and compare node counts.
+**Check:** solve a depth-5 scramble with each algorithm and compare node counts: `cubesolver solve --algo bfs -s "R U F D' L"`, then `dfs` and `iddfs`.
 
 ## Level 5 — Depth 8, fast (resume claim #1)
 

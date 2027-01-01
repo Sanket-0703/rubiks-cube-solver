@@ -24,7 +24,8 @@ add_library(
     src/model/facelets.cpp
     src/notation/notation.cpp
     src/notation/scramble.cpp
-    src/render/net.cpp)
+    src/render/net.cpp
+    src/search/search_types.cpp)
 add_library(cubecore::cubecore ALIAS cubecore)
 
 target_include_directories(

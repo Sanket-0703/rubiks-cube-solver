@@ -155,4 +155,21 @@ Run the benchmarks from both builds and see why only `release` numbers count (th
 ./build/release/bench/cubecore_bench --benchmark_filter=ExpandNode
 ```
 
+## Level 4 — Debugging recursion
+
+### 1. Watch a depth-first search go down and back up
+1. Open `cubecore/include/cubecore/search/depth_first_search.hpp` and put a breakpoint on `child.apply(move);` in `visit()`.
+2. Run and Debug → **cubecore_tests (filter)** → filter `DfsSolver.CanReturnALongerSolutionThanNecessary`.
+3. Each time it stops, look at the **Call Stack**: there's one `visit` per move on the current path. Press `F5` a few times and watch it grow, then stay at the same depth.
+4. Click an older `visit` in the stack and look at `move` and `remaining` in **Variables**. Every level of the recursion has its own copy.
+5. Add `this->path_` to the **Watch** panel. It's the same path, as a vector.
+
+### 2. Stop only where it matters
+The loop runs thousands of times, so plain breakpoints aren't much use. Right-click → **Edit Breakpoint**:
+- **Expression** `remaining == 1` stops only on the last move of a path.
+- **Hit Count** `1000` skips ahead to the 1,000th stop.
+
+### 3. Leave a function early
+`Shift+F11` (step out) finishes the current `visit` and stops in its caller. Use it to get back up the recursion.
+
 ## Level 5 — (coming) Debugging threads; profiling with Instruments (Time Profiler)

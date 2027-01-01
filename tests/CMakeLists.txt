@@ -11,8 +11,11 @@ add_executable(
     notation/notation_test.cpp
     notation/scramble_test.cpp
     render/net_test.cpp
+    search/move_pruning_test.cpp
+    search/solver_test.cpp
     util/split_mix64_test.cpp
-    support/sticker_geometry.cpp)
+    support/sticker_geometry.cpp
+    support/true_distance.cpp)
 target_link_libraries(cubecore_tests PRIVATE cubecore::cubecore GTest::gtest_main)
 rcs_configure_target(cubecore_tests)
 
@@ -53,3 +56,33 @@ set(_move "[URFDLB][2']?")
 add_test(NAME cli.scramble.random COMMAND cubesolver scramble -n 5)
 set_tests_properties(cli.scramble.random PROPERTIES PASS_REGULAR_EXPRESSION
                      "${_move} ${_move} ${_move} ${_move} ${_move}\n")
+
+# Every algorithm finds the same 5-move solution here.
+foreach(_algo bfs dfs iddfs)
+    add_test(NAME cli.solve.${_algo} COMMAND cubesolver solve --algo ${_algo} -s "R U F D' L")
+    set_tests_properties(cli.solve.${_algo} PROPERTIES PASS_REGULAR_EXPRESSION
+                         "Solution:  L' D F' U' R' .5 moves")
+endforeach()
+
+foreach(_model 1d 3d)
+    add_test(NAME cli.solve.model_${_model} COMMAND cubesolver solve --model ${_model} -s "R U F")
+    set_tests_properties(cli.solve.model_${_model} PROPERTIES PASS_REGULAR_EXPRESSION
+                         "Solution:  F' U' R' .3 moves, shortest possible")
+endforeach()
+
+add_test(NAME cli.solve.already_solved COMMAND cubesolver solve -s "R R'")
+set_tests_properties(cli.solve.already_solved PROPERTIES PASS_REGULAR_EXPRESSION
+                     "already solved. .0 moves")
+
+add_test(NAME cli.solve.depth_limit COMMAND cubesolver solve -s "R U F" --max-depth 2)
+set_tests_properties(cli.solve.depth_limit PROPERTIES PASS_REGULAR_EXPRESSION
+                     "none .no solution within the depth limit")
+
+add_test(NAME cli.solve.node_limit COMMAND cubesolver solve -s "R U F D L" --max-nodes 1234)
+set_tests_properties(cli.solve.node_limit PROPERTIES PASS_REGULAR_EXPRESSION "Nodes:     1,234")
+
+add_test(NAME cli.solve.unsolved_exit_code COMMAND cubesolver solve -s "R U F" --max-depth 2)
+set_tests_properties(cli.solve.unsolved_exit_code PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli.solve.unknown_algorithm COMMAND cubesolver solve --algo astar -s "R")
+set_tests_properties(cli.solve.unknown_algorithm PROPERTIES WILL_FAIL TRUE)
