@@ -15,6 +15,15 @@ set(RCS_WARNING_FLAGS
     -Wdouble-promotion
     -Wimplicit-fallthrough)
 
+# gcc and clang 18 report `Struct{.a = 1}` when a field without a default is left out. Newer
+# clangs (including Apple's) moved that into a flag of its own, off by default. Turn it on, so
+# the Mac build finds the problem instead of Linux CI.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wmissing-designated-field-initializers RCS_HAS_DESIGNATED_FIELD_WARNING)
+if(RCS_HAS_DESIGNATED_FIELD_WARNING)
+    list(APPEND RCS_WARNING_FLAGS -Wmissing-designated-field-initializers)
+endif()
+
 if(RCS_COVERAGE AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "RCS_COVERAGE uses clang's source-based coverage; build with clang.")
 endif()
