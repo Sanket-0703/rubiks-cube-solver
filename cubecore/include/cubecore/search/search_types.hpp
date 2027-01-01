@@ -20,12 +20,13 @@ struct SearchLimits {
     /// Longest solution to look for.
     std::size_t maxDepth = kGodsNumber;
 
-    /// Most nodes (positions made by turning a face) to visit.
+    /// Most nodes (positions made by turning a face) to visit. Exact on one thread; with several,
+    /// a search can stop a few thousand nodes early.
     std::uint64_t maxNodes = std::numeric_limits<std::uint64_t>::max();
 
-    /// Most positions a search may keep in memory. Only BFS stores positions. The default is
-    /// enough for everything up to 6 moves from the start (8.2 million positions); distance 7 has
-    /// another 101 million.
+    /// Most positions a search may keep in memory. Only the two BFS solvers store positions. The
+    /// default is enough for everything up to 6 moves from the start (8.2 million positions);
+    /// distance 7 has another 101 million.
     std::size_t maxStoredPositions = 10'000'000;
 
     /// Set to true from another thread or a signal handler to stop the search. May be null.
@@ -49,7 +50,7 @@ struct Solution {
     /// out without a missing-initializer warning.)
     std::vector<Move> moves{};            // NOLINT(readability-redundant-member-init)
     std::uint64_t nodes = 0;              ///< Positions made by turning a face, repeats included.
-    std::size_t storedPositions = 0;      ///< Positions held in memory at the end (BFS only).
+    std::size_t storedPositions = 0;      ///< Positions held in memory at the end (BFS solvers).
     std::chrono::nanoseconds elapsed{0};  ///< Wall-clock time.
 
     [[nodiscard]] bool solved() const noexcept { return status == SolveStatus::Solved; }
@@ -77,7 +78,12 @@ public:
         return true;
     }
 
+    /// Accounts for nodes that were counted elsewhere, by the threads of a parallel search.
+    void charge(std::uint64_t nodes) noexcept { nodes_ += nodes; }
+
     [[nodiscard]] std::uint64_t nodes() const noexcept { return nodes_; }
+    [[nodiscard]] std::uint64_t remaining() const noexcept { return maxNodes_ - nodes_; }
+    [[nodiscard]] const std::atomic<bool>* cancelFlag() const noexcept { return cancel_; }
     [[nodiscard]] SolveStatus stopReason() const noexcept { return stopReason_; }
 
 private:

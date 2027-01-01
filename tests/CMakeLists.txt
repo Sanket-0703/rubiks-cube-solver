@@ -11,9 +11,11 @@ add_executable(
     notation/notation_test.cpp
     notation/scramble_test.cpp
     render/net_test.cpp
+    search/depth_8_solvers_test.cpp
     search/move_pruning_test.cpp
     search/solver_test.cpp
     util/split_mix64_test.cpp
+    util/statistics_test.cpp
     support/sticker_geometry.cpp
     support/true_distance.cpp)
 target_link_libraries(cubecore_tests PRIVATE cubecore::cubecore GTest::gtest_main)
@@ -58,7 +60,7 @@ set_tests_properties(cli.scramble.random PROPERTIES PASS_REGULAR_EXPRESSION
                      "${_move} ${_move} ${_move} ${_move} ${_move}\n")
 
 # Every algorithm finds the same 5-move solution here.
-foreach(_algo bfs dfs iddfs)
+foreach(_algo bfs bidir dfs iddfs)
     add_test(NAME cli.solve.${_algo} COMMAND cubesolver solve --algo ${_algo} -s "R U F D' L")
     set_tests_properties(cli.solve.${_algo} PROPERTIES PASS_REGULAR_EXPRESSION
                          "Solution:  L' D F' U' R' .5 moves")
@@ -86,3 +88,13 @@ set_tests_properties(cli.solve.unsolved_exit_code PROPERTIES WILL_FAIL TRUE)
 
 add_test(NAME cli.solve.unknown_algorithm COMMAND cubesolver solve --algo astar -s "R")
 set_tests_properties(cli.solve.unknown_algorithm PROPERTIES WILL_FAIL TRUE)
+
+# Four moves instead of eight, so it's quick even in a sanitizer build.
+add_test(NAME cli.bench.quick
+         COMMAND cubesolver bench --claim depth8 --distance 4 --count 3 --threads 2
+                 --csv "${CMAKE_CURRENT_BINARY_DIR}/bench_quick.csv")
+set_tests_properties(cli.bench.quick PROPERTIES PASS_REGULAR_EXPRESSION
+                     "bidir +1 .*dfs +2 .*iddfs +2 .*Not a test of the claim")
+
+add_test(NAME cli.bench.unknown_claim COMMAND cubesolver bench --claim depth99)
+set_tests_properties(cli.bench.unknown_claim PROPERTIES WILL_FAIL TRUE)

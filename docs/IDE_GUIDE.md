@@ -172,4 +172,35 @@ The loop runs thousands of times, so plain breakpoints aren't much use. Right-cl
 ### 3. Leave a function early
 `Shift+F11` (step out) finishes the current `visit` and stops in its caller. Use it to get back up the recursion.
 
-## Level 5 — (coming) Debugging threads; profiling with Instruments (Time Profiler)
+## Level 5 — Debugging threads and profiling
+
+### 1. See several threads at once
+1. Open `cubecore/include/cubecore/search/parallel_depth_first_search.hpp` and put a breakpoint in `work()`, on `const Task& task = tasks[i];`.
+2. Run and Debug → **cubecore_tests (filter)** → filter `ParallelSearch.VisitsEveryNodeExactlyOnce`.
+3. When it stops, the **Call Stack** panel lists every thread. There are four workers, and the main thread is waiting for them to finish.
+4. Click a different worker. **Variables** changes with it: each thread has its own `i`, the number of its task.
+5. Press `F5` a few times. The task numbers go up, but which thread gets which number changes from run to run.
+
+### 2. Keep the other threads out of the way
+Stepping with `F10` lets the other threads run too, so they keep hitting your breakpoint. Right-click → **Edit Breakpoint** → **Expression** `i == 5` stops only the thread that took task 5.
+
+### 3. Let ThreadSanitizer find a race
+A debugger is a poor tool for data races, because stopping the threads changes the timing. ThreadSanitizer watches every memory access instead.
+1. In `parallel_depth_first_search.hpp`, change `std::atomic<std::size_t> nextTask{0};` to `std::size_t nextTask{0};`, and `fetch_add(1…)` to `nextTask++`.
+2. Run `cmake --workflow --preset tsan`. Read the report: it names both lines and both threads.
+3. Undo the change.
+
+### 4. Find where the time goes
+Instruments (Time Profiler) needs the full Xcode. `sample` comes with macOS and answers the same question. Start a long search in one terminal:
+
+```bash
+./build/release/apps/cubesolver/cubesolver solve --algo dfs --max-depth 9 --scramble "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"
+```
+
+And while it runs, look at it for 3 seconds from another:
+
+```bash
+sample cubesolver 3
+```
+
+Each worker thread has its own call tree, and "Sort by top of stack" at the end lists the functions that were running most often. Press `Ctrl+C` in the first terminal when you're done.

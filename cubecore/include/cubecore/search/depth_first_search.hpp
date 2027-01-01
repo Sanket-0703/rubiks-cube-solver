@@ -12,18 +12,23 @@
 
 namespace cubecore {
 
-/// The recursive search that DfsSolver and IddfsSolver share. It follows one sequence of moves as
-/// deep as it's allowed to, then backs up and tries the next. All it ever stores is the current
+/// The recursive search at the heart of DfsSolver and IddfsSolver. It follows one sequence of moves
+/// as deep as it's allowed to, then backs up and tries the next. All it ever stores is the current
 /// path.
-template <CubeModel Cube>
+///
+/// `Budget` counts nodes and says when to stop: SearchBudget on one thread, or the per-thread
+/// budget of ParallelDepthFirstSearch.
+template <CubeModel Cube, typename Budget = SearchBudget>
 class DepthFirstSearch {
 public:
-    explicit DepthFirstSearch(SearchBudget& budget) noexcept : budget_(&budget) {}
+    explicit DepthFirstSearch(Budget& budget) noexcept : budget_(&budget) {}
 
-    /// Looks for the solved cube at most `maxDepth` moves from `start`.
-    [[nodiscard]] SolveStatus run(const Cube& start, std::size_t maxDepth) {
+    /// Looks for the solved cube at most `maxDepth` moves from `start`. `previous` is the face
+    /// turned to reach `start`, if this continues a longer search.
+    [[nodiscard]] SolveStatus run(const Cube& start, std::size_t maxDepth,
+                                  std::optional<Face> previous = std::nullopt) {
         path_.clear();
-        return visit(start, maxDepth, std::nullopt);
+        return visit(start, maxDepth, previous);
     }
 
     /// The solution, after run() has returned Solved.
@@ -56,7 +61,7 @@ private:
         return SolveStatus::NotFound;
     }
 
-    SearchBudget* budget_;
+    Budget* budget_;
     std::vector<Move> path_;
 };
 
