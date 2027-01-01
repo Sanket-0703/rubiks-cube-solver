@@ -134,7 +134,7 @@ cubesolver               → error: a subcommand is required (exit code ≠ 0)
 
 ## 6. Benchmark
 
-`bench/placeholder_bench.cpp` proves Google Benchmark works and previews Level 3. It turns one face, with its 8 stickers stored either as 8 bytes or packed in one `uint64_t`:
+`bench/placeholder_bench.cpp` (replaced by real benchmarks in Level 3) proves Google Benchmark works and previews Level 3. It turns one face, with its 8 stickers stored either as 8 bytes or packed in one `uint64_t`:
 
 | | Time (release, M5) |
 |---|---|

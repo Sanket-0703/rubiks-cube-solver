@@ -1,6 +1,6 @@
 # Technical Decisions, Blockers & Risks
 
-Updated **2026-11-16**. Each decision has a recommendation. Items marked **⚠ Needs approval** are ones I won't act on without your explicit yes.
+Updated **2026-12-26**. Each decision has a recommendation. Items marked **⚠ Needs approval** are ones I won't act on without your explicit yes.
 
 ## 1. Blockers
 
@@ -21,12 +21,12 @@ Already installed. clangd (rather than Microsoft's C/C++ IntelliSense) gives the
 
 ### D-04 · Cube models — several representations behind one abstract class ✅
 - `RubiksCube` is an abstract base with virtual moves. It's used for readability, the CLI and tests.
-- Solvers are **templates** over the concrete model (`Solver<RubiksCubeBitboard>`), so the hot loop never makes a virtual call and moves can be inlined. This is the main OOP-vs-performance trade-off to talk about in interviews: the interface stays polymorphic, and the search loop uses compile-time polymorphism.
+- Solvers are **templates** over the concrete model (`Solver<RubiksCubeBitboard>`), so the hot loop never makes a virtual call and moves can be inlined. **Measured in Level 3:** dropping the virtual call gains nothing by itself, because the compiler doesn't inline an 18-case `apply`. The gain (about 20%) comes when the move is a compile-time constant too, which templates make possible. This is the main OOP-vs-performance trade-off to talk about in interviews: the interface stays polymorphic, and the search loop uses compile-time polymorphism.
 - The sticker models (3D array, 1D array, bitboard) show how the encodings compare. The cubie model (Level 6) exists because pattern databases need a fast index for each state.
 
 ### D-05 · Making depth 8 under 3 s true ✅
 - Positions at an exact distance from solved (counting half turns): d6 7.6M, d7 101M, **d8 1.33 billion**. Plain BFS can't store depth 8 in 16 GB, so the BFS claim is met with **bidirectional BFS** (about 43k states on each side at depth 4).
-- DFS/IDDFS at depth 8 visit up to about 1.4 billion nodes even with move pruning. One core manages roughly 0.2 billion bitboard moves per second (to be measured), so we **split the search across the 10 cores**.
+- DFS/IDDFS at depth 8 visit up to about 1.4 billion nodes even with move pruning. One core makes about 0.4 billion bitboard child nodes per second ([measured in Level 3](BENCHMARKS.md)), so 1.4 billion nodes take at least 3.5 s on one core before any checking for solved. We therefore **split the search across the 10 cores**.
 - Plain BFS is still built and benchmarked to show where it runs out of memory.
 
 ### D-06 · Pattern databases ✅
@@ -44,9 +44,15 @@ Upgrades are deliberate: bump the version and the hash, and the level doc says w
 ### D-10 · Coverage gate from day one ✅ (Level 1)
 The plan first said the 85% gate would arrive in Level 11. It's enforced from Level 1 instead: holding a gate from the start is easy, and raising coverage later is hard.
 
-### D-07 · GitHub repository  ⚠ Needs approval
-- **Recommendation:** a public repo named `rubiks-cube-solver` under your account, created when Level 1 is pushed. The README links it from your resume.
+### D-07 · GitHub repository ✅ (created in Level 1)
+- A public repo named `rubiks-cube-solver` under your account, so your resume can link to it.
 - PDB files and build output are **never committed** (they're in `.gitignore`); CI rebuilds what it needs.
+
+### D-11 · Bitboard layout: 8 bits per sticker, clockwise, no centres ✅ (Level 3)
+- **8 bits, not 3.** Eight stickers fill a 64-bit word exactly, so the hardware rotate wraps in the right place. A 3-bit layout would be smaller, but there's no 24-bit rotate.
+- **Clockwise order, not row by row.** A turn is one rotation, every side is three consecutive bytes, and no side has to be reversed.
+- **Centres are implied.** So a centre can't be painted another colour, and that rule now applies to every model.
+- The object is 56 bytes (48 + a vtable pointer). A search that stores many states can store `state()`, the 48-byte array.
 
 ### D-08 · Web demo hosting (Level 10)  ⚠ Needs approval at Level 10
 GitHub Pages, deployed from CI. No backend and no running cost.

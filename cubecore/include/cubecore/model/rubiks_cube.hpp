@@ -32,6 +32,8 @@ public:
     [[nodiscard]] virtual Color getColor(Face face, std::size_t row, std::size_t col) const = 0;
 
     /// Paints one sticker. Used to load a cube from a facelet string; moves never need it.
+    /// Centres are fixed, so a centre may only be "painted" its own solvedColor(face): the
+    /// bitboard model doesn't store centres and couldn't represent anything else.
     virtual void setColor(Face face, std::size_t row, std::size_t col, Color color) = 0;
 
     /// Applies one face turn.
@@ -46,6 +48,10 @@ public:
 
     /// True when every face is a single colour. Models may override this with a faster check.
     [[nodiscard]] virtual bool isSolved() const;
+
+    [[nodiscard]] static constexpr bool isCenter(std::size_t row, std::size_t col) noexcept {
+        return row == 1 && col == 1;
+    }
 
     /// The centre sticker of `face`. Face turns never move centres.
     [[nodiscard]] Color centerColor(Face face) const { return getColor(face, 1, 1); }

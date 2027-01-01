@@ -19,6 +19,8 @@ add_library(
     src/model/move.cpp
     src/model/rubiks_cube.cpp
     src/model/rubiks_cube_3d_array.cpp
+    src/model/rubiks_cube_1d_array.cpp
+    src/model/rubiks_cube_bitboard.cpp
     src/model/facelets.cpp
     src/notation/notation.cpp
     src/notation/scramble.cpp

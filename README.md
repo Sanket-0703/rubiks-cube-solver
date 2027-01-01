@@ -33,5 +33,6 @@ Code checks: `scripts/format.sh --check`, `scripts/tidy.sh`, `scripts/coverage.s
 ## Docs
 - [Build plan](docs/BUILD_PLAN.md) — levels, checks, progress
 - [Technical decisions](docs/TECHNICAL_DECISIONS.md) — choices, blockers, risks
+- [Benchmarks](docs/BENCHMARKS.md) — measured numbers and how to repeat them
 - [IDE guide](docs/IDE_GUIDE.md) — VS Code for C++
-- Level explainers: [Level 1](docs/levels/LEVEL_1.md) · [Level 2](docs/levels/LEVEL_2.md)
+- Level explainers: [Level 1](docs/levels/LEVEL_1.md) · [Level 2](docs/levels/LEVEL_2.md) · [Level 3](docs/levels/LEVEL_3.md)

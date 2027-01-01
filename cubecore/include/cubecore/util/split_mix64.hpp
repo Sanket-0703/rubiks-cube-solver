@@ -5,6 +5,15 @@
 
 namespace cubecore {
 
+/// Scrambles the bits of `z`: flipping any input bit changes about half of the output bits. It's a
+/// bijection, so different inputs always give different outputs. This is SplitMix64's output step,
+/// also used on its own to hash cubes.
+[[nodiscard]] constexpr std::uint64_t mix64(std::uint64_t z) noexcept {
+    z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31U);
+}
+
 /// SplitMix64 (Steele, Lea & Flood, 2014): a tiny, fast, well-mixed 64-bit generator.
 ///
 /// Why not std::mt19937_64 + std::uniform_int_distribution? The engine is portable, but the
@@ -19,10 +28,7 @@ public:
     /// The next 64 random bits.
     constexpr std::uint64_t next() noexcept {
         state_ += 0x9E3779B97F4A7C15ULL;
-        std::uint64_t z = state_;
-        z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
-        z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
-        return z ^ (z >> 31U);
+        return mix64(state_);
     }
 
     /// A uniformly distributed number in [0, bound). bound must be > 0.

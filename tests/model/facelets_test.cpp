@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "cubecore/model/rubiks_cube_3d_array.hpp"
 #include "cubecore/notation/scramble.hpp"
@@ -62,6 +63,19 @@ TEST(Facelets, RejectsWrongColourCountsAndLeavesCubeUnchanged) {
         FAIL() << "expected std::invalid_argument";
     } catch (const std::invalid_argument& e) {
         EXPECT_NE(std::string{e.what()}.find("expected 9 'U'"), std::string::npos) << e.what();
+    }
+    EXPECT_TRUE(cube.isSolved());
+}
+
+TEST(Facelets, RejectsWrongCentreAndLeavesCubeUnchanged) {
+    std::string bad = kSolved;
+    std::swap(bad[4], bad[13]);  // the centres of U and R: still nine of each letter
+    RubiksCube3dArray cube;
+    try {
+        loadFaceletString(cube, bad);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_NE(std::string{e.what()}.find("centre of face U"), std::string::npos) << e.what();
     }
     EXPECT_TRUE(cube.isSolved());
 }

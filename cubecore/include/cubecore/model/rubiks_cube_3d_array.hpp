@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 
 #include "cubecore/model/face.hpp"
 #include "cubecore/model/move.hpp"
@@ -11,12 +12,14 @@ namespace cubecore {
 
 /// The reference model: stickers stored exactly as you picture them, `faces_[face][row][col]`,
 /// with each of the six clockwise face turns written out by hand. It is the easiest model to
-/// read and check against a real cube. The faster models (Level 3) are tested against it.
+/// read and check against a real cube. The compact models (1D array, bitboard) are tested against
+/// it.
 ///
 /// Size: 6 x 3 x 3 = 54 bytes (one byte per sticker, centres included).
 class RubiksCube3dArray final : public RubiksCube {
 public:
     using FaceGrid = std::array<std::array<Color, kSize>, kSize>;
+    using State = std::array<FaceGrid, kFaceCount>;
 
     /// A solved cube.
     RubiksCube3dArray();
@@ -25,6 +28,8 @@ public:
     void setColor(Face face, std::size_t row, std::size_t col, Color color) override;
     void apply(Move move) override;
     [[nodiscard]] bool isSolved() const override;
+
+    [[nodiscard]] std::size_t hash() const noexcept;
 
     friend bool operator==(const RubiksCube3dArray& a, const RubiksCube3dArray& b) {
         return a.faces_ == b.faces_;
@@ -45,7 +50,14 @@ private:
     void turnL();
     void turnB();
 
-    std::array<FaceGrid, kFaceCount> faces_{};
+    State faces_{};
 };
 
 }  // namespace cubecore
+
+template <>
+struct std::hash<cubecore::RubiksCube3dArray> {
+    std::size_t operator()(const cubecore::RubiksCube3dArray& cube) const noexcept {
+        return cube.hash();
+    }
+};

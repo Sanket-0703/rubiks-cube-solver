@@ -20,8 +20,10 @@ inline constexpr std::size_t kStickerCount = 54;
 [[nodiscard]] std::string toFaceletString(const RubiksCube& cube);
 
 /// Paints `cube` from a facelet string. Throws std::invalid_argument unless the string has
-/// exactly 54 characters from "URFDLB" and nine of each. (Whether that colouring is a cube you
-/// could actually reach by turning, with no twisted corner or flipped edge, is checked in Level 6.)
+/// exactly 54 characters from "URFDLB", nine of each, and every face's own letter at its centre
+/// (a letter means "the colour of that face's centre", so no other centre makes sense). (Whether
+/// that colouring is a cube you could actually reach by turning, with no twisted corner or flipped
+/// edge, is checked in Level 6.)
 void loadFaceletString(RubiksCube& cube, std::string_view facelets);
 
 }  // namespace cubecore

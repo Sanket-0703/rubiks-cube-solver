@@ -1,17 +1,23 @@
-// Tests every cube model against the same rules. Level 3 adds its models to `CubeModels`, and
-// every test here then runs against them too.
+// Tests every cube model against the same rules: each test here runs once per type in
+// `CubeModels`.
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <gtest/gtest.h>
 #include <string>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "../support/sticker_geometry.hpp"
 #include "cubecore/model/face.hpp"
 #include "cubecore/model/facelets.hpp"
 #include "cubecore/model/move.hpp"
+#include "cubecore/model/rubiks_cube_1d_array.hpp"
 #include "cubecore/model/rubiks_cube_3d_array.hpp"
+#include "cubecore/model/rubiks_cube_bitboard.hpp"
 #include "cubecore/notation/notation.hpp"
 #include "cubecore/notation/scramble.hpp"
 
@@ -66,7 +72,8 @@ int orderOf(const std::vector<Move>& sequence) {
 template <typename Cube>
 class CubeModelTest : public ::testing::Test {};
 
-using CubeModels = ::testing::Types<cubecore::RubiksCube3dArray>;
+using CubeModels = ::testing::Types<cubecore::RubiksCube3dArray, cubecore::RubiksCube1dArray,
+                                    cubecore::RubiksCubeBitboard>;
 TYPED_TEST_SUITE(CubeModelTest, CubeModels);
 
 // ---------------------------------------------------------------- solved state
@@ -359,6 +366,55 @@ TYPED_TEST(CubeModelTest, BaseClassIsSolvedAgreesWithModel) {
     cube.apply(Move::F);
     EXPECT_FALSE(cube.RubiksCube::isSolved());
     EXPECT_FALSE(cube.isSolved());
+}
+
+TYPED_TEST(CubeModelTest, FaceletStringRoundTrips) {
+    // Loading paints every sticker, so this covers setColor on all 54 positions.
+    TypeParam original;
+    original.applyMoves(cubecore::randomScramble(30, 99));
+    TypeParam loaded;
+    cubecore::loadFaceletString(loaded, cubecore::toFaceletString(original));
+    EXPECT_EQ(loaded, original);
+}
+
+// ---------------------------------------------------------------- hashing
+
+TYPED_TEST(CubeModelTest, EqualCubesHashEqually) {
+    // Two different routes to the same position: U and D commute.
+    TypeParam a;
+    TypeParam b;
+    a.applyMoves(parseMoves("R U D F"));
+    b.applyMoves(parseMoves("R D U F"));
+    ASSERT_EQ(a, b);
+    EXPECT_EQ(std::hash<TypeParam>{}(a), std::hash<TypeParam>{}(b));
+    b.apply(Move::L);
+    EXPECT_NE(std::hash<TypeParam>{}(a), std::hash<TypeParam>{}(b));
+}
+
+TYPED_TEST(CubeModelTest, FindsEveryPositionUpToFourMoves) {
+    // Explore outwards from solved with an unordered_set, as the BFS solver will. The number of
+    // positions at each distance is a published fact (cube20.org), so a wrong move, operator== or
+    // hash would show up as a wrong count.
+    constexpr std::array<std::size_t, 5> kPositionsAtDistance{1, 18, 243, 3240, 43239};
+    std::unordered_set<TypeParam> seen{TypeParam{}};
+    std::unordered_set<std::size_t> hashes{std::hash<TypeParam>{}(TypeParam{})};
+    std::vector<TypeParam> frontier{TypeParam{}};
+    for (std::size_t distance = 1; distance < kPositionsAtDistance.size(); ++distance) {
+        std::vector<TypeParam> next;
+        for (const TypeParam& cube : frontier) {
+            for (const Move move : kAllMoves) {
+                TypeParam child = cube;
+                child.apply(move);
+                if (seen.insert(child).second) {
+                    hashes.insert(std::hash<TypeParam>{}(child));
+                    next.push_back(child);
+                }
+            }
+        }
+        EXPECT_EQ(next.size(), kPositionsAtDistance[distance]) << "distance " << distance;
+        frontier = std::move(next);
+    }
+    EXPECT_EQ(hashes.size(), seen.size()) << "two of these positions share a 64-bit hash";
 }
 
 }  // namespace
