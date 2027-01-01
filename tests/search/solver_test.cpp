@@ -19,6 +19,7 @@
 #include "cubecore/notation/notation.hpp"
 #include "cubecore/notation/scramble.hpp"
 #include "cubecore/search/bfs_solver.hpp"
+#include "cubecore/search/bidirectional_bfs_solver.hpp"
 #include "cubecore/search/dfs_solver.hpp"
 #include "cubecore/search/iddfs_solver.hpp"
 #include "cubecore/search/solver_factory.hpp"
@@ -26,6 +27,7 @@
 namespace {
 
 using cubecore::BfsSolver;
+using cubecore::BidirectionalBfsSolver;
 using cubecore::DfsSolver;
 using cubecore::IddfsSolver;
 using cubecore::Move;
@@ -59,11 +61,12 @@ public:
     using Cube = CubeOf<Solver>::Type;
 };
 
-using Solvers = ::testing::Types<BfsSolver<RubiksCube3dArray>, BfsSolver<RubiksCube1dArray>,
-                                 BfsSolver<RubiksCubeBitboard>, DfsSolver<RubiksCube3dArray>,
-                                 DfsSolver<RubiksCube1dArray>, DfsSolver<RubiksCubeBitboard>,
-                                 IddfsSolver<RubiksCube3dArray>, IddfsSolver<RubiksCube1dArray>,
-                                 IddfsSolver<RubiksCubeBitboard>>;
+using Solvers = ::testing::Types<
+    BfsSolver<RubiksCube3dArray>, BfsSolver<RubiksCube1dArray>, BfsSolver<RubiksCubeBitboard>,
+    BidirectionalBfsSolver<RubiksCube3dArray>, BidirectionalBfsSolver<RubiksCube1dArray>,
+    BidirectionalBfsSolver<RubiksCubeBitboard>, DfsSolver<RubiksCube3dArray>,
+    DfsSolver<RubiksCube1dArray>, DfsSolver<RubiksCubeBitboard>, IddfsSolver<RubiksCube3dArray>,
+    IddfsSolver<RubiksCube1dArray>, IddfsSolver<RubiksCubeBitboard>>;
 TYPED_TEST_SUITE(SolverTest, Solvers);
 
 TYPED_TEST(SolverTest, SolvedCubeNeedsNoMoves) {
@@ -217,6 +220,8 @@ TEST(SolverFactory, MakesEachAlgorithm) {
     using cubecore::Algorithm;
     using cubecore::makeSolver;
     EXPECT_EQ(makeSolver<RubiksCubeBitboard>(Algorithm::Bfs)->name(), "bfs");
+    EXPECT_EQ(makeSolver<RubiksCubeBitboard>(Algorithm::BidirectionalBfs)->name(), "bidir");
+    EXPECT_TRUE(makeSolver<RubiksCubeBitboard>(Algorithm::BidirectionalBfs)->findsShortest());
     EXPECT_EQ(makeSolver<RubiksCubeBitboard>(Algorithm::Dfs)->name(), "dfs");
     EXPECT_EQ(makeSolver<RubiksCubeBitboard>(Algorithm::Iddfs)->name(), "iddfs");
     EXPECT_TRUE(makeSolver<RubiksCubeBitboard>(Algorithm::Bfs)->findsShortest());
