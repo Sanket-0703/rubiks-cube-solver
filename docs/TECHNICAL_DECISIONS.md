@@ -1,6 +1,6 @@
 # Technical Decisions, Blockers & Risks
 
-Updated **2026-12-26**. Each decision has a recommendation. Items marked **⚠ Needs approval** are ones I won't act on without your explicit yes.
+Updated **2027-01-01**. Each decision has a recommendation. Items marked **⚠ Needs approval** are ones I won't act on without your explicit yes.
 
 ## 1. Blockers
 
@@ -26,7 +26,7 @@ Already installed. clangd (rather than Microsoft's C/C++ IntelliSense) gives the
 
 ### D-05 · Making depth 8 under 3 s true ✅
 - Positions at an exact distance from solved (counting half turns): d6 7.6M, d7 101M, **d8 1.33 billion**. Plain BFS can't store depth 8 in 16 GB, so the BFS claim is met with **bidirectional BFS** (about 43k states on each side at depth 4).
-- DFS/IDDFS at depth 8 visit up to about 1.4 billion nodes even with move pruning. One core makes about 0.4 billion bitboard child nodes per second ([measured in Level 3](BENCHMARKS.md)), so 1.4 billion nodes take at least 3.5 s on one core before any checking for solved. We therefore **split the search across the 10 cores**.
+- DFS/IDDFS at depth 8 visit up to about 1.4 billion nodes even with move pruning. One core makes about 0.4 billion bitboard child nodes per second ([measured in Level 3](BENCHMARKS.md)), and searching everything within 8 moves (1.48 billion nodes) took DFS [5.7 s on one core](BENCHMARKS.md). We therefore **split the search across the 10 cores**.
 - Plain BFS is still built and benchmarked to show where it runs out of memory.
 
 ### D-06 · Pattern databases ✅
@@ -53,6 +53,10 @@ The plan first said the 85% gate would arrive in Level 11. It's enforced from Le
 - **Clockwise order, not row by row.** A turn is one rotation, every side is three consecutive bytes, and no side has to be reversed.
 - **Centres are implied.** So a centre can't be painted another colour, and that rule now applies to every model.
 - The object is 56 bytes (48 + a vtable pointer). A search that stores many states can store `state()`, the 48-byte array.
+
+### D-12 · Search: cancel with an atomic flag, cap BFS's memory ✅ (Level 4)
+- **`std::atomic<bool>`, not `std::stop_token`.** Ctrl-C has to be able to stop a search. A signal handler may write a lock-free atomic but may not call `request_stop()`. Level 5's threads can share the same flag.
+- **BFS stops at 10 million stored positions by default** (about 1 GB). That covers everything within 6 moves. Distance 7 would need over 12 GB.
 
 ### D-08 · Web demo hosting (Level 10)  ⚠ Needs approval at Level 10
 GitHub Pages, deployed from CI. No backend and no running cost.

@@ -24,6 +24,7 @@ cmake --workflow --preset asan       # AddressSanitizer + UBSan
 
 ```bash
 cubesolver show --scramble "R U R' U'"     # draw the cube after a sequence
+cubesolver solve --scramble "R U F D' L"  # shortest solution (--algo bfs|dfs|iddfs)
 cubesolver scramble --length 20 --seed 42  # a repeatable random scramble
 cubesolver show -s "$(cubesolver scramble --seed 7)" --facelets
 ```
@@ -35,4 +36,4 @@ Code checks: `scripts/format.sh --check`, `scripts/tidy.sh`, `scripts/coverage.s
 - [Technical decisions](docs/TECHNICAL_DECISIONS.md) — choices, blockers, risks
 - [Benchmarks](docs/BENCHMARKS.md) — measured numbers and how to repeat them
 - [IDE guide](docs/IDE_GUIDE.md) — VS Code for C++
-- Level explainers: [Level 1](docs/levels/LEVEL_1.md) · [Level 2](docs/levels/LEVEL_2.md) · [Level 3](docs/levels/LEVEL_3.md)
+- Level explainers: [Level 1](docs/levels/LEVEL_1.md) · [Level 2](docs/levels/LEVEL_2.md) · [Level 3](docs/levels/LEVEL_3.md) · [Level 4](docs/levels/LEVEL_4.md)
