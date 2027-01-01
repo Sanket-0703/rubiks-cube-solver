@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "bench_command.hpp"
 #include "cubecore/build_info.hpp"
 #include "cubecore/model/facelets.hpp"
 #include "cubecore/model/move.hpp"
@@ -122,6 +123,11 @@ extern "C" void onInterrupt(int /*signal*/) {
     interrupted.store(true, std::memory_order_relaxed);
 }
 
+/// One thread per core.
+unsigned defaultThreads() {
+    return std::max(1U, std::thread::hardware_concurrency());  // 0 means "unknown"
+}
+
 enum class Model : std::uint8_t { Bitboard, Array1d, Array3d };
 
 struct SolveOptions {
@@ -130,6 +136,7 @@ struct SolveOptions {
     Model model = Model::Bitboard;
     std::optional<std::size_t> maxDepth;
     std::optional<std::uint64_t> maxNodes;
+    unsigned threads = defaultThreads();
 };
 
 /// 1234567 -> "1,234,567".
@@ -145,7 +152,7 @@ template <cubecore::CubeModel Cube>
 int solveWith(const std::vector<cubecore::Move>& scramble, const SolveOptions& options) {
     Cube cube;
     cube.applyMoves(scramble);
-    const auto solver = cubecore::makeSolver<Cube>(options.algorithm);
+    const auto solver = cubecore::makeSolver<Cube>(options.algorithm, options.threads);
 
     cubecore::SearchLimits limits;
     // Undoing the scramble is always a solution, so there's never a reason to look deeper.
@@ -236,11 +243,12 @@ int main(int argc, char** argv) {  // NOLINT(misc-const-correctness)
             ->required();
         const std::map<std::string, cubecore::Algorithm> algorithms{
             {"bfs", cubecore::Algorithm::Bfs},
+            {"bidir", cubecore::Algorithm::BidirectionalBfs},
             {"dfs", cubecore::Algorithm::Dfs},
             {"iddfs", cubecore::Algorithm::Iddfs}};
         solveCmd->add_option("-a,--algo", solve.algorithm, "Search algorithm (default iddfs)")
             ->transform(CLI::CheckedTransformer(algorithms))
-            ->option_text("bfs|dfs|iddfs");
+            ->option_text("bfs|bidir|dfs|iddfs");
         const std::map<std::string, Model> models{
             {"bitboard", Model::Bitboard}, {"1d", Model::Array1d}, {"3d", Model::Array3d}};
         solveCmd->add_option("--model", solve.model, "Cube model (default bitboard)")
@@ -252,7 +260,29 @@ int main(int argc, char** argv) {  // NOLINT(misc-const-correctness)
             ->check(CLI::Range(std::size_t{0}, cubecore::kGodsNumber))
             ->option_text("0-20");
         solveCmd->add_option("--max-nodes", solve.maxNodes, "Give up after this many nodes");
+        solveCmd->add_option("--threads", solve.threads, "For dfs and iddfs (default: all cores)")
+            ->check(CLI::Range(1U, 256U))
+            ->option_text("N");
         solveCmd->callback([&] { exitCode = runSolve(solve); });
+
+        BenchOptions bench;
+        bench.threads = defaultThreads();
+        CLI::App* benchCmd = app.add_subcommand("bench", "Measure a speed claim on many scrambles");
+        benchCmd->add_option("--claim", bench.claim, "Which claim to measure")
+            ->required()
+            ->check(CLI::IsMember({"depth8"}))
+            ->option_text("depth8");
+        benchCmd->add_option("--count", bench.count, "How many scrambles")
+            ->check(CLI::Range(std::size_t{1}, std::size_t{10000}))
+            ->option_text("N (default 100)");
+        benchCmd->add_option("--distance", bench.distance, "Try shorter scrambles, as a quick test")
+            ->check(CLI::Range(std::size_t{1}, std::size_t{10}))
+            ->option_text("1-10");
+        benchCmd->add_option("--threads", bench.threads, "For dfs and iddfs (default: all cores)")
+            ->check(CLI::Range(1U, 256U))
+            ->option_text("N");
+        benchCmd->add_option("--csv", bench.csvPath, "Also write every solve to this file");
+        benchCmd->callback([&] { exitCode = runBench(bench); });
 
         CLI11_PARSE(app, argc, argv);
         return exitCode;
