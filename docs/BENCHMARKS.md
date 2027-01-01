@@ -1,8 +1,37 @@
 # Benchmarks
 
-Every number here comes from `bench/` on one machine, and can be repeated with the command shown. Resume claims get their own section when they're measured (Levels 5 and 8).
+Every number here comes from one machine and can be repeated with the command shown. Resume claims have their own section.
 
-**Machine:** Apple M5 (4 performance + 6 efficiency cores), 16 GB, macOS. **Build:** `release` preset (`-O3` + LTO), Apple clang 21.0.0. Everything on this page runs on **one thread**.
+**Machine:** Apple M5 (4 performance + 6 efficiency cores), 16 GB, macOS. **Build:** `release` preset (`-O3` + LTO), Apple clang 21.0.0. Everything runs on **one thread** unless it says otherwise.
+
+## Resume claim 1: depth 8 in under 3 seconds ✅ (Level 5)
+
+Measured 2027-01-01. 100 seeded scrambles, each verified to be **exactly** 8 moves from solved.
+
+```bash
+./build/release/apps/cubesolver/cubesolver bench --claim depth8
+```
+
+| Algorithm | Threads | Median | p95 | **Slowest** |
+|---|---|---|---|---|
+| Bidirectional BFS | 1 | 4.9 ms | 5.8 ms | **6.0 ms** |
+| DFS | 10 | 483 ms | 1,183 ms | **1,252 ms** |
+| IDDFS | 10 | 682 ms | 1,488 ms | **1,593 ms** |
+
+All 300 solves are in [depth8.csv](benchmarks/depth8.csv). The run keeps every core busy for over two minutes, and the search gets 10 to 17% slower along the way, most likely from heat. From a cool start, the worst possible search (every one of the 1.48 billion nodes) took DFS 1,104 ms.
+
+**How DFS scales**, searching everything within 7 moves (median of 3):
+
+| Threads | Time | Speed-up |
+|---|---|---|
+| 1 | 438 ms | 1.0× |
+| 2 | 220 ms | 2.0× |
+| 4 | 130 ms | 3.4× |
+| 6 | 106 ms | 4.1× |
+| 8 | 91 ms | 4.8× |
+| 10 | 79 ms | 5.6× |
+
+The M5 has 4 performance cores and 6 efficiency cores, so 10 threads can't be 10 times as fast.
 
 ## Cube models (Level 3)
 

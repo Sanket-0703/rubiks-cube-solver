@@ -126,7 +126,7 @@ Legend: `[x]` done · `[ ]` to do
 
 **Check:** benchmarks show the bitboard as the fastest model ✅, and the cross-model property test passes under ASan ✅. Run both yourself with the commands in [BENCHMARKS.md](BENCHMARKS.md) and `cmake --workflow --preset asan`.
 
-## Level 4 — Uninformed search: BFS, DFS, IDDFS ✅ locally (PR + CI pending; IDE exercises are yours to do)
+## Level 4 — Uninformed search: BFS, DFS, IDDFS ✅ merged (IDE exercises are yours to do)
 
 - [x] `Solver<Cube>` interface: `solve(cube, limits) → Solution{status, moves, nodes, storedPositions, elapsed}`, with depth, node and memory limits and cancellation. Every solution is replayed on the cube before it's returned
 - [x] Move pruning: never the same face twice in a row, and opposite faces in one fixed order (branching factor 18 → ~13.35), as a compile-time table
@@ -136,18 +136,22 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Tests: 207 (188 GoogleTest + 19 CLI). Shortest solutions for seeded scrambles of up to 5 moves on all 9 solver × model pairs, checked against an independent brute-force table; all 3,502 positions within 3 moves solved optimally
 - [x] Measured: everything within 6 moves takes BFS 2.1 s and 961 MB, IDDFS 34 ms and 2 MB; DFS covers depth 8 in 5.7 s on one core
 - [x] Level doc: [LEVEL_4.md](levels/LEVEL_4.md)
-- [ ] Draft PR, CI green
+- [x] PR, CI green
 - [ ] IDE: debugging recursion ([IDE_GUIDE.md](IDE_GUIDE.md), Level 4)
 
 **Check:** solve a depth-5 scramble with each algorithm and compare node counts: `cubesolver solve --algo bfs -s "R U F D' L"`, then `dfs` and `iddfs`.
 
-## Level 5 — Depth 8, fast (resume claim #1)
+## Level 5 — Depth 8, fast (resume claim #1) ✅ locally (PR + CI pending; IDE exercises are yours to do)
 
-- [ ] `BidirectionalBFSSolver`: search outward from the scramble and from solved at the same time and meet in the middle (depth 8 = 4 + 4)
-- [ ] Multithreaded DFS/IDDFS: split the work at the root across the 10 cores (`std::jthread`), with an atomic "found" flag to stop early
-- [ ] Measure memory and know the limits: plain BFS stops at depth 6–7 (1.3 billion states at depth 8)
-- [ ] Benchmark harness: 100 seeded depth-8 scrambles per algorithm → CSV + table in `BENCHMARKS.md`
-- [ ] Level doc
+- [x] `BidirectionalBfsSolver`: searches outward from the scramble and from solved and meets in the middle (depth 8 = 4 + 4, 93,000 positions). Shares `BreadthFirstTree` with `BfsSolver`
+- [x] Multithreaded DFS and IDDFS (`ParallelDepthFirstSearch`): 3,240 tasks shared between `std::jthread`s, with the same answer as one thread
+- [x] Memory limits known: plain BFS stops at distance 7; two-way BFS covers 11 moves within its 10-million cap and stops at 12
+- [x] `cubesolver bench --claim depth8 [--count N] [--threads N] [--csv FILE]`: 100 seeded scrambles, each verified to be exactly 8 moves from solved → [depth8.csv](benchmarks/depth8.csv) and a table in [BENCHMARKS.md](BENCHMARKS.md)
+- [x] **Claim met.** Slowest of 100: two-way BFS 6.0 ms, DFS 1,252 ms, IDDFS 1,593 ms (10 threads)
+- [x] Tests: 242 (220 GoogleTest + 22 CLI), including one that forces the thread timing that could change the answer; clean under ThreadSanitizer
+- [x] Level doc: [LEVEL_5.md](levels/LEVEL_5.md)
+- [ ] Draft PR, CI green
+- [ ] IDE: threads and profiling ([IDE_GUIDE.md](IDE_GUIDE.md), Level 5)
 
 **Check:** `cubesolver bench --claim depth8` reports median / p95 / max under 3 s for BFS (bidirectional), DFS and IDDFS.
 

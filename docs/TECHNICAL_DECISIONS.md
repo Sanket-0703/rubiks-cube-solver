@@ -28,6 +28,10 @@ Already installed. clangd (rather than Microsoft's C/C++ IntelliSense) gives the
 - Positions at an exact distance from solved (counting half turns): d6 7.6M, d7 101M, **d8 1.33 billion**. Plain BFS can't store depth 8 in 16 GB, so the BFS claim is met with **bidirectional BFS** (about 43k states on each side at depth 4).
 - DFS/IDDFS at depth 8 visit up to about 1.4 billion nodes even with move pruning. One core makes about 0.4 billion bitboard child nodes per second ([measured in Level 3](BENCHMARKS.md)), and searching everything within 8 moves (1.48 billion nodes) took DFS [5.7 s on one core](BENCHMARKS.md). We therefore **split the search across the 10 cores**.
 - Plain BFS is still built and benchmarked to show where it runs out of memory.
+- **Result (Level 5): met.** On 100 scrambles exactly 8 moves deep, the slowest solve took 6.0 ms with bidirectional BFS, 1,252 ms with DFS and 1,593 ms with IDDFS on 10 threads. On the resume, say "bidirectional BFS" and "multithreaded": plain BFS can't reach depth 8, and one thread needs up to about 6 s.
+
+### D-13 · Threads return the single-thread answer ✅ (Level 5)
+The work is split into numbered tasks, and the lowest-numbered solution wins, not the first one found. That costs about a millisecond and makes every result repeatable. Only node counts vary between runs.
 
 ### D-06 · Pattern databases ✅
 Korf's 1997 setup: the corner PDB plus two 6-edge PDBs, h = max of the three. That uses about 82 MB on disk, and building them takes minutes. Depth 13 should then take milliseconds, so the "under 10 s" claim has a large margin. 7-edge PDBs (2 × 255 MB) are optional.
@@ -65,7 +69,7 @@ GitHub Pages, deployed from CI. No backend and no running cost.
 
 | ID | Risk | Mitigation |
 |---|---|---|
-| R-1 | Benchmarks on this Mac don't reproduce the resume numbers | Measure in Levels 5 and 8; adjust the resume wording to the measured numbers (Level 11) |
+| R-1 | Benchmarks on this Mac don't reproduce the resume numbers | **Depth 8 confirmed in Level 5**; depth 13 still open. Measure in Levels 5 and 8; adjust the resume wording to the measured numbers (Level 11) |
 | R-2 | Bitboard side-strip masks are easy to get subtly wrong | The 3D-array model is the reference; property tests compare every model after random sequences |
 | R-3 | Building the PDBs is slow or uses too much RAM | 4-bit storage; build level by level over the index instead of keeping a queue; multithreaded; progress output |
 | R-4 | Data races in the multithreaded search | Build `tsan` presets; read-only shared PDBs; per-thread cube copies; atomics only for found/node counts |

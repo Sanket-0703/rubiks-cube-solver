@@ -186,7 +186,7 @@ Tests now run 8 at a time (`"jobs": 8` in `CMakePresets.json`).
 | `cubecore/include/cubecore/search/move_pruning.hpp` | `canFollow`, `movesAfter` |
 | `cubecore/include/cubecore/search/search_types.hpp`, `src/search/search_types.cpp` | `SearchLimits`, `SearchBudget`, `SolveStatus`, `Solution` |
 | `cubecore/include/cubecore/search/solver.hpp` | the `CubeModel` concept and `Solver<Cube>` |
-| `cubecore/include/cubecore/search/bfs_solver.hpp` | BFS |
+| `cubecore/include/cubecore/search/bfs_solver.hpp` | BFS (Level 5 moved its bookkeeping into `breadth_first_tree.hpp`) |
 | `cubecore/include/cubecore/search/depth_first_search.hpp` | the recursion shared by DFS and IDDFS |
 | `cubecore/include/cubecore/search/dfs_solver.hpp`, `iddfs_solver.hpp` | DFS, IDDFS |
 | `cubecore/include/cubecore/search/solver_factory.hpp` | `Algorithm`, `makeSolver` |
