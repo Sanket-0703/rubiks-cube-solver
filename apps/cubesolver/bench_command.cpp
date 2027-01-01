@@ -88,8 +88,12 @@ int runBench(const BenchOptions& options) {
 
     const cubecore::BuildInfo info = cubecore::buildInfo();
     if (!cubecore::isBenchmarkBuild(info)) {
-        std::cerr << "warning: not an optimised build, so these times mean nothing. Use:\n"
-                     "  cmake --workflow --preset release\n";
+        if (distance == claim.distance) {
+            throw std::runtime_error(
+                "a claim can't be judged by a build that isn't optimised. Use:\n"
+                "  cmake --workflow --preset release");
+        }
+        std::cerr << "warning: not an optimised build, so these times mean nothing\n";
     }
 
     std::ofstream csv;

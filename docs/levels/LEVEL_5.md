@@ -130,7 +130,7 @@ It isn't 10 times faster on 10 cores because they aren't 10 equal cores: beyond 
 - **The scrambles are really 8 moves deep.** A random 8-move scramble can have a shortcut. `scramblesAtDistance` solves each candidate and only keeps those with no shorter solution.
 - **They're seeded**, so anyone gets the same 100.
 - **It reports the slowest solve, not the average.** "Under 3 seconds" has to hold for every scramble.
-- **It can fail.** The command exits with an error if the claim isn't met, and warns if the build isn't optimised.
+- **It can fail.** The command exits with an error if the claim isn't met. It refuses to judge the claim at all in a build that isn't optimised.
 - `--csv` writes every single solve to a file.
 
 `percentile` uses the nearest-rank method, so each figure is a time that was actually measured.
@@ -188,3 +188,4 @@ It isn't 10 times faster on 10 cores because they aren't 10 equal cores: beyond 
 | `apps/cubesolver/main.cpp` | `--algo bidir`, `--threads`, `bench` |
 | `tests/search/depth_8_solvers_test.cpp`, `tests/util/statistics_test.cpp` | tests |
 | `docs/benchmarks/depth8.csv` | all 300 solves |
+| `cmake/Sanitizers.cmake` | sanitizer builds now use `-O1`, so the bigger searches stay quick to test |
