@@ -1,9 +1,15 @@
 #include <CLI/CLI.hpp>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
+#include <iomanip>
 #include <iostream>
+#include <map>
 #include <optional>
 #include <random>
 #include <string>
@@ -14,10 +20,14 @@
 #include "cubecore/build_info.hpp"
 #include "cubecore/model/facelets.hpp"
 #include "cubecore/model/move.hpp"
+#include "cubecore/model/rubiks_cube_1d_array.hpp"
 #include "cubecore/model/rubiks_cube_3d_array.hpp"
+#include "cubecore/model/rubiks_cube_bitboard.hpp"
 #include "cubecore/notation/notation.hpp"
 #include "cubecore/notation/scramble.hpp"
 #include "cubecore/render/net.hpp"
+#include "cubecore/search/search_types.hpp"
+#include "cubecore/search/solver_factory.hpp"
 
 namespace {
 
@@ -57,6 +67,10 @@ std::optional<std::vector<cubecore::Move>> parseOrReport(const std::string& text
     }
 }
 
+std::string countMoves(std::size_t n) {
+    return std::to_string(n) + (n == 1 ? " move" : " moves");
+}
+
 struct ShowOptions {
     std::string scramble;
     std::string color = "auto";
@@ -72,7 +86,7 @@ int runShow(const ShowOptions& options) {
     cube.applyMoves(*moves);
 
     std::cout << "Scramble: " << (moves->empty() ? "(none)" : cubecore::formatMoves(*moves)) << " ("
-              << moves->size() << (moves->size() == 1 ? " move" : " moves") << ")\n\n"
+              << countMoves(moves->size()) << ")\n\n"
               << cubecore::renderNet(cube, chooseStyle(options.color)) << '\n'
               << "Solved: " << (cube.isSolved() ? "yes" : "no") << '\n';
     if (options.facelets) {
@@ -98,6 +112,88 @@ int runScramble(const ScrambleOptions& options) {
     }
     std::cout << cubecore::formatMoves(cubecore::randomScramble(options.length, seed)) << '\n';
     return 0;
+}
+
+/// Set by Ctrl-C, so a long search stops cleanly and still reports how far it got.
+std::atomic<bool> interrupted{false};
+static_assert(std::atomic<bool>::is_always_lock_free, "needed to set it from a signal handler");
+
+extern "C" void onInterrupt(int /*signal*/) {
+    interrupted.store(true, std::memory_order_relaxed);
+}
+
+enum class Model : std::uint8_t { Bitboard, Array1d, Array3d };
+
+struct SolveOptions {
+    std::string scramble;
+    cubecore::Algorithm algorithm = cubecore::Algorithm::Iddfs;
+    Model model = Model::Bitboard;
+    std::optional<std::size_t> maxDepth;
+    std::optional<std::uint64_t> maxNodes;
+};
+
+/// 1234567 -> "1,234,567".
+std::string withCommas(std::uint64_t n) {
+    std::string text = std::to_string(n);
+    for (std::size_t i = text.size(); i > 3; i -= 3) {
+        text.insert(i - 3, ",");
+    }
+    return text;
+}
+
+template <cubecore::CubeModel Cube>
+int solveWith(const std::vector<cubecore::Move>& scramble, const SolveOptions& options) {
+    Cube cube;
+    cube.applyMoves(scramble);
+    const auto solver = cubecore::makeSolver<Cube>(options.algorithm);
+
+    cubecore::SearchLimits limits;
+    // Undoing the scramble is always a solution, so there's never a reason to look deeper.
+    limits.maxDepth = options.maxDepth.value_or(std::min(scramble.size(), cubecore::kGodsNumber));
+    if (options.maxNodes) {
+        limits.maxNodes = *options.maxNodes;
+    }
+    limits.cancel = &interrupted;
+    std::signal(SIGINT, onInterrupt);  // NOLINT(cert-err33-c): without it Ctrl-C just kills us
+
+    const cubecore::Solution solution = solver->solve(cube, limits);
+
+    if (solution.solved()) {
+        std::cout << "Solution:  "
+                  << (solution.moves.empty() ? "(already solved)"
+                                             : cubecore::formatMoves(solution.moves))
+                  << " (" << countMoves(solution.moves.size())
+                  << (solver->findsShortest() ? ", shortest possible" : ", may not be the shortest")
+                  << ")\n";
+    } else {
+        std::cout << "Solution:  none (" << toString(solution.status) << ")\n";
+    }
+    std::cout << "Nodes:     " << withCommas(solution.nodes) << '\n';
+    if (solution.storedPositions > 0) {
+        std::cout << "Stored:    " << withCommas(solution.storedPositions) << " positions\n";
+    }
+    const std::chrono::duration<double, std::milli> ms = solution.elapsed;
+    std::cout << "Time:      " << std::fixed << std::setprecision(ms.count() < 10 ? 3 : 1)
+              << ms.count() << " ms\n";
+    return solution.solved() ? 0 : 1;
+}
+
+int runSolve(const SolveOptions& options) {
+    const auto moves = parseOrReport(options.scramble);
+    if (!moves) {
+        return 1;
+    }
+    std::cout << "Scramble:  " << (moves->empty() ? "(none)" : cubecore::formatMoves(*moves))
+              << " (" << countMoves(moves->size()) << ")\n";
+    switch (options.model) {
+        case Model::Bitboard:
+            return solveWith<cubecore::RubiksCubeBitboard>(*moves, options);
+        case Model::Array1d:
+            return solveWith<cubecore::RubiksCube1dArray>(*moves, options);
+        case Model::Array3d:
+            return solveWith<cubecore::RubiksCube3dArray>(*moves, options);
+    }
+    return 1;
 }
 
 }  // namespace
@@ -133,6 +229,30 @@ int main(int argc, char** argv) {  // NOLINT(misc-const-correctness)
             ->capture_default_str();
         scrambleCmd->add_option("--seed", scramble.seed, "Seed, for a repeatable scramble");
         scrambleCmd->callback([&] { exitCode = runScramble(scramble); });
+
+        SolveOptions solve;
+        CLI::App* solveCmd = app.add_subcommand("solve", "Solve a scrambled cube");
+        solveCmd->add_option("-s,--scramble", solve.scramble, "Moves, e.g. \"R U R' U'\"")
+            ->required();
+        const std::map<std::string, cubecore::Algorithm> algorithms{
+            {"bfs", cubecore::Algorithm::Bfs},
+            {"dfs", cubecore::Algorithm::Dfs},
+            {"iddfs", cubecore::Algorithm::Iddfs}};
+        solveCmd->add_option("-a,--algo", solve.algorithm, "Search algorithm (default iddfs)")
+            ->transform(CLI::CheckedTransformer(algorithms))
+            ->option_text("bfs|dfs|iddfs");
+        const std::map<std::string, Model> models{
+            {"bitboard", Model::Bitboard}, {"1d", Model::Array1d}, {"3d", Model::Array3d}};
+        solveCmd->add_option("--model", solve.model, "Cube model (default bitboard)")
+            ->transform(CLI::CheckedTransformer(models))
+            ->option_text("bitboard|1d|3d");
+        solveCmd
+            ->add_option("--max-depth", solve.maxDepth,
+                         "Longest solution to look for (default: the scramble's length)")
+            ->check(CLI::Range(std::size_t{0}, cubecore::kGodsNumber))
+            ->option_text("0-20");
+        solveCmd->add_option("--max-nodes", solve.maxNodes, "Give up after this many nodes");
+        solveCmd->callback([&] { exitCode = runSolve(solve); });
 
         CLI11_PARSE(app, argc, argv);
         return exitCode;
